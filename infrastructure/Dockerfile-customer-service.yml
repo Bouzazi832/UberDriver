@@ -1,0 +1,16 @@
+# Use a base image with Java and Alpine Linux
+FROM openjdk:17
+
+# Set the working directory in the container
+WORKDIR /app
+
+# Copy the JAR file into the container
+COPY ms-customer-service/target/ms-customer-service-0.0.1-SNAPSHOT.jar /app/
+
+
+# Expose the port that the application will run on
+EXPOSE 8080
+
+# Command to run the application
+CMD ["java", "-jar", "ms-customer-service-0.0.1-SNAPSHOT.jar"]
+

@@ -1,0 +1,94 @@
+version: '3'
+
+services:
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0.3
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+      - DB_VENDOR=POSTGRES
+      - DB_ADDR=keycloak-db
+      - DB_DATABASE=keycloak
+      - DB_USER=keycloak
+      - DB_PASSWORD=keycloak
+    command: 
+      - start-dev 
+      - --import-realm
+    ports:
+      - "7777:8080"
+    volumes:
+      - B:\UberDriver\infrastructure\keycloak-data:/opt/keycloak/data/
+    depends_on:
+      - keycloak-db
+    networks:
+      - management
+
+  keycloak-db:
+    image: postgres:latest
+    environment:
+      - POSTGRES_DB=keycloak
+      - POSTGRES_USER=keycloak
+      - POSTGRES_PASSWORD=keycloak
+    ports:
+      - "5436:5432"
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql/data
+    networks:
+      - management
+
+  wso2am:
+    image: wso2/wso2am:3.2.0
+    environment:
+      - WSO2_CARBON_DB_URL=jdbc:postgresql://wso2am-db:5432/wso2am
+      - WSO2_CARBON_DB_USERNAME=wso2am
+      - WSO2_CARBON_DB_PASSWORD=wso2am
+      - WSO2_USER=admin
+      - WSO2_PASSWORD=admin
+      - WSO2_PROFILE=api-key-manager
+      - WSO2_OAUTH2_IS_TOKEN_EXPIRE_REVOKE=false
+      - WSO2_PORT_OFFSET=0
+      - WSO2_APIM_IS_SERVERURL=http://172.31.189.2:7777/auth/realms/bouzezi
+      - WSO2_APIM_IS_USERNAME=admin
+      - WSO2_APIM_IS_PASSWORD=admin
+    ports:
+      - "9443:9443"
+    depends_on:
+      - wso2am-db
+      - keycloak
+    volumes:
+      - wso2am-data:/wso2am/repository
+    networks:
+      - management
+
+  wso2am-db:
+    image: postgres:latest
+    environment:
+      - POSTGRES_DB=wso2am
+      - POSTGRES_USER=wso2am
+      - POSTGRES_PASSWORD=wso2am
+    ports:
+      - "5437:5432"
+    volumes:
+      - wso2am-db-data:/var/lib/postgresql/data
+    networks:
+      - management
+  
+  ms-user-manager:
+    image: user-manager-image:1.1
+    ports:
+      - "7000:7000"
+    networks:
+      - management
+
+networks:
+  management:
+    driver: bridge
+
+volumes:
+  wso2am-data:
+    driver: local
+  keycloak-db-data:
+    driver: local
+  wso2am-db-data:
+    driver: local
